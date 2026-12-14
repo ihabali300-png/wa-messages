@@ -165,7 +165,11 @@
     </div>
 
     <div class="card">
-      <h2>📅 تاريخ الفاتورة <small>(السنة وبعدها الشهر)</small></h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+        <h2 style="margin:0">📅 تاريخ الفاتورة <small>(الصق التاريخ أو اختار السنة والشهر)</small></h2>
+        <input type="text" id="dateIn" placeholder="📋 الصق التاريخ هنا" dir="ltr" style="max-width:220px;text-align:center">
+      </div>
+      <div class="hint" id="dateMsg" style="margin:-4px 0 8px"></div>
       <div class="years" id="years"></div>
       <div class="months" id="months"></div>
       <div class="ago" id="ago"></div>
@@ -290,6 +294,40 @@ function drawItems(){
     };
     el.appendChild(b);
   });
+}
+function parseDate(raw){
+  const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,
+    'يناير':1,'فبراير':2,'مارس':3,'أبريل':4,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,'أغسطس':8,'اغسطس':8,'سبتمبر':9,'أكتوبر':10,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12};
+  let t=(raw||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).trim().toLowerCase();
+  if(!t) return null;
+  let y=null, m=null;
+  // اسم الشهر بالحروف
+  for(const k in MON){ if(t.includes(k)){ m=MON[k]; break; } }
+  const yr=t.match(/\b(20\d{2})\b/); if(yr) y=+yr[1];
+  if(m===null){
+    const nums=(t.replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g,' ').match(/\d+/g)||[]).map(Number);
+    if(nums.length>=3){
+      const yi=nums.findIndex(n=>n>=2000&&n<=2099);
+      if(yi===0){ m=nums[1]; }                        // 2025-12-03
+      else if(yi>0){ const a=nums[0], b=nums[1];      // 03/12/2025 أو 12/03/2025
+        m = a>12 ? b : b>12 ? a : b; }                // الافتراضي يوم/شهر/سنة
+      else if(nums[2]<100){ y=2000+nums[2]; const a=nums[0],b=nums[1]; m = a>12?b : b>12?a : b; }
+    } else if(nums.length===2){
+      const yi=nums.findIndex(n=>n>=2000&&n<=2099);
+      if(yi>=0) m=nums[1-yi];                         // 12/2025 أو 2025-12
+    }
+  }
+  if(!y || !m || m<1 || m>12) return null;
+  return {y, m:m-1};
+}
+function applyPastedDate(){
+  const r=parseDate($('dateIn').value), msg=$('dateMsg');
+  if(!$('dateIn').value.trim()){ msg.textContent=''; return; }
+  if(!r){ msg.innerHTML='⚠️ ما قدرت أقرا التاريخ، اختاره من تحت'; return; }
+  if(!ACTIVE_YEARS.includes(r.y)){ msg.innerHTML=`⚠️ سنة ${r.y} مش موجودة في الاختيارات`; return; }
+  if(isFuture(r.y,r.m)){ msg.innerHTML='⚠️ التاريخ ده لسه ما جاش'; return; }
+  S.year=r.y; S.month=r.m; S.style=-1; drawDate(); render();
+  msg.innerHTML=`✅ اتحدد: <b>${MONTHS[r.m]} ${r.y}</b>`;
 }
 function drawDate(){
   const ye=$('years'); ye.innerHTML='';
@@ -479,12 +517,14 @@ $('copyBtn').onclick=async()=>{
 };
 function resetAll(){
   S.title='ghali'; S.items=new Map(); S.month=null; S.noInv=false; applyNoInv(); S.ins=false; $('insBtn').classList.remove('on'); S.style=-1;
-  $('name').value=''; $('phone').value=''; $('msg').value='';
+  $('name').value=''; $('phone').value=''; $('msg').value=''; $('dateIn').value=''; $('dateMsg').textContent='';
   drawTitles(); drawItems(); drawDate(); render(); $('name').focus();
   window.scrollTo({top:0,behavior:'smooth'}); toast('عميل جديد ✨');
 }
 $('resetBtn').onclick=resetAll; $('resetTop').onclick=resetAll;
 $('name').addEventListener('input',render);
+$('dateIn').addEventListener('input',applyPastedDate);
+$('dateIn').addEventListener('focus',e=>e.target.select());
 $('insBtn').onclick=()=>{S.ins=!S.ins; $('insBtn').classList.toggle('on',S.ins); S.style=-1; render();};
 $('noInv').onclick=()=>{S.noInv=!S.noInv; S.style=-1; applyNoInv(); render();};
 $('msg').addEventListener('input',updateWa);
@@ -493,7 +533,7 @@ $('phone').addEventListener('input',updateWa);
 {const st=load('staff4'); if(st!==null) S.staff = st==='-'?[]:st.split('|');}
 drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv');
 /* ============ التحديثات ============ */
-const SMART_V = 5;
+const SMART_V = 6;
 (()=>{
   const box=$('upd');
   fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
