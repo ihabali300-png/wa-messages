@@ -159,7 +159,7 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
         <h2 style="margin:0">🧾 محتوى الفاتورة <small>(اختار كل اللي فيها، و ＋ لو أكثر من قطعة)</small></h2>
-        <button type="button" class="chip" id="noInv">📭 ما له فاتورة</button>
+        <div class="chips"><button type="button" class="chip" id="insBtn">🛡️ عنده تأمين</button><button type="button" class="chip" id="noInv">📭 ما له فاتورة</button></div>
       </div>
       <div class="items" id="items"></div>
     </div>
@@ -221,7 +221,7 @@ const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','
 const YEARS  = [2024, 2025, 2026, 2027];
 const ACTIVE_YEARS = [2024, 2025, 2026];
 
-const S = {mode:'inv', staff:['إيهاب'], title:'ghali', items:new Map(), year:null, month:null, rtype:'maint', noInv:false, style:-1};
+const S = {mode:'inv', staff:['إيهاب'], title:'ghali', items:new Map(), year:null, month:null, rtype:'maint', noInv:false, ins:false, style:-1};
 const $ = id => document.getElementById(id);
 function store(k,v){try{localStorage.setItem('wasmart_'+k,v)}catch(e){}}
 function load(k){try{return localStorage.getItem('wasmart_'+k)}catch(e){return null}}
@@ -333,6 +333,8 @@ function base(){
 const J = arr => arr.filter(Boolean).join('\n');
 const BR = 'أوبتكال كلوب تبوك بارك';
 const OFFER = 'وعندنا عرض الثانية مجانًا على منتجات مختارة 🎁';
+const INS = 'تأمينك ممكن يغطي نظارتك الجديدة 🛡️ نشيّك لك على التغطية، وما نسوي شي إلا بموافقتك';
+const INS_SHORT = `تأمينك ممكن يغطي نظارتك الجديدة 🛡️ نشيّك لك عليه في ${BR}، وما نسوي شي إلا بموافقتك`;
 
 /* ============ رسايل الفاتورة ============ */
 function ctx(){
@@ -372,10 +374,19 @@ function buildInv(){
   const open = c.stage==='new' ? `إن شاء الله ${c.thing} عاجبتك و${g('مرتاح','مرتاحة')} ${pr} 🤍`
              : c.stage==='mid' ? `حبينا نطمّن عليك، كيف ${c.thing} معك؟ 😊`
              : `صار لك فترة ما شفناك 🌷 وحابين نشوفك قريب`;
-  const full  = J([head, open, perkLine(c,false,c.stage==='new'), OFFER, when]);
-  const short = J([c.greet, perkLine(c,true), `وعندنا عرض الثانية مجانًا 🎁 ${when}`]);
-  const warm  = J([head, `حبينا نطمّن عليك، كيف ${c.thing} معك؟ 😊`, perkLine(c,false,true), `${OFFER} ${when}`]);
-  const why = c.exam ? 'آخر زيارة من سنة أو أكثر، فالسبب المجاني هو الفحص.' : 'آخر زيارة أقل من سنة، فالسبب المجاني هو الصيانة.';
+  const how = `حبينا نطمّن عليك، كيف ${c.thing} معك؟ 😊`;
+  let full, short, warm;
+  if(S.ins){
+    full  = J([head, open, INS, perkLine(c,false,true), when]);
+    short = J([c.greet, INS_SHORT, when]);
+    warm  = J([head, how, INS, when]);
+  } else {
+    full  = J([head, open, perkLine(c,false,c.stage==='new'), OFFER, when]);
+    short = J([c.greet, perkLine(c,true), `وعندنا عرض الثانية مجانًا 🎁 ${when}`]);
+    warm  = J([head, how, perkLine(c,false,true), `${OFFER} ${when}`]);
+  }
+  const why = S.ins ? 'عنده تأمين: التغطية هي أقوى سبب للزيارة، والجملة تطمّنه إن ما فيه خصم بدون موافقته.'
+            : c.exam ? 'آخر زيارة من سنة أو أكثر، فالسبب المجاني هو الفحص.' : 'آخر زيارة أقل من سنة، فالسبب المجاني هو الصيانة.';
   return [
     {t:'⭐ الأنسب', why:why+' سطر للعرض وسؤال واحد في الآخر.', x:full},
     {t:'⚡ قصيرة', why:'ثلاث سطور: السبب المجاني، العرض، والسؤال.', x:short},
@@ -388,9 +399,12 @@ function buildNoInv(){
   const c=base(); const {g}=c;
   const head=`${c.greet} معك فريق ${BR}`;
   const book=`نحجز لك موعد الصباح ولا المساء؟ 🕘🌙`;
-  const full  = J([head, `حابين نشوفك عندنا قريب 🌷`, `فحص النظر عندنا مجاني 👁️`, OFFER, book]);
-  const short = J([c.greet, `فحص النظر مجاني عندنا في ${BR} 👁️`, `وعندنا عرض الثانية مجانًا 🎁 ${book}`]);
-  const warm  = J([head, `حبينا نعرّفك على فرعنا 😊 والفحص عندنا مجاني 👁️`, `${OFFER} ${book}`]);
+  const full  = S.ins ? J([head, `حابين نشوفك عندنا قريب 🌷`, INS, `والفحص عندنا مجاني 👁️`, book])
+                      : J([head, `حابين نشوفك عندنا قريب 🌷`, `فحص النظر عندنا مجاني 👁️`, OFFER, book]);
+  const short = S.ins ? J([c.greet, INS_SHORT, book])
+                      : J([c.greet, `فحص النظر مجاني عندنا في ${BR} 👁️`, `وعندنا عرض الثانية مجانًا 🎁 ${book}`]);
+  const warm  = S.ins ? J([head, `حبينا نعرّفك على فرعنا 😊 والفحص عندنا مجاني 👁️`, INS, book])
+                      : J([head, `حبينا نعرّفك على فرعنا 😊 والفحص عندنا مجاني 👁️`, `${OFFER} ${book}`]);
   return [
     {t:'⭐ الأنسب', why:'عميل ما نعرف عنه شي، فالسبب المجاني هو الفحص.', x:full},
     {t:'⚡ قصيرة', why:'ثلاث سطور: الفحص، العرض، والسؤال.', x:short},
@@ -464,13 +478,14 @@ $('copyBtn').onclick=async()=>{
   catch(e){$('msg').select();try{document.execCommand('copy');toast('تم النسخ ✅');}catch(_){toast('انسخ يدوي من المربع');}}
 };
 function resetAll(){
-  S.title='ghali'; S.items=new Map(); S.month=null; S.noInv=false; applyNoInv(); S.style=-1;
+  S.title='ghali'; S.items=new Map(); S.month=null; S.noInv=false; applyNoInv(); S.ins=false; $('insBtn').classList.remove('on'); S.style=-1;
   $('name').value=''; $('phone').value=''; $('msg').value='';
   drawTitles(); drawItems(); drawDate(); render(); $('name').focus();
   window.scrollTo({top:0,behavior:'smooth'}); toast('عميل جديد ✨');
 }
 $('resetBtn').onclick=resetAll; $('resetTop').onclick=resetAll;
 $('name').addEventListener('input',render);
+$('insBtn').onclick=()=>{S.ins=!S.ins; $('insBtn').classList.toggle('on',S.ins); S.style=-1; render();};
 $('noInv').onclick=()=>{S.noInv=!S.noInv; S.style=-1; applyNoInv(); render();};
 $('msg').addEventListener('input',updateWa);
 $('phone').addEventListener('input',updateWa);
@@ -478,7 +493,7 @@ $('phone').addEventListener('input',updateWa);
 {const st=load('staff4'); if(st!==null) S.staff = st==='-'?[]:st.split('|');}
 drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv');
 /* ============ التحديثات ============ */
-const SMART_V = 4;
+const SMART_V = 5;
 (()=>{
   const box=$('upd');
   fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
