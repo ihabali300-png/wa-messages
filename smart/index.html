@@ -475,8 +475,23 @@ function buildRev(){
 }
 
 /* ============ العرض ============ */
+/* إيموجي واحد بس في الرسالة: نسيب رمز الميزة (تأمين/صيانة/فحص/تقييم) ونشيل الباقي */
+const EMO_RE = /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+const KEEP_ORDER = ['🛡','🔧','👁','🙏'];
+function lessEmoji(x, order){
+  let keep=null;
+  for(const k of (order||KEEP_ORDER)){ if(x.includes(k)){ keep=k; break; } }
+  let kept=false;
+  return x.replace(EMO_RE, (m, off, str)=>{
+    if(!kept && keep && m.startsWith(keep)){ kept=true; return m; }
+    const rest=str.slice(off+m.length).split('\n')[0];
+    const before=str.slice(0,off).split('\n').pop();
+    return (/\S/.test(rest) && /[\u0600-\u06FFA-Za-z0-9]\s*$/.test(before)) ? '،' : '';
+  }).split('\n').map(l=>l.replace(/[ \t]{2,}/g,' ').replace(/\s+([،؟.,])/g,'$1').replace(/،\s*،/g,'،').replace(/([؟?])،/g,'$1').replace(/،(?=\S)/g,'، ').trim()).join('\n');
+}
 function render(){
-  const out = S.mode==='inv' ? buildInv() : buildRev();
+  const out0 = S.mode==='inv' ? buildInv() : buildRev();
+  const out = out0 && out0.map(o=>({...o, x:lessEmoji(o.x, S.mode==='rev'?['🙏']:null)}));
   $('emptyBox').classList.toggle('hide', !!out);
   $('msgBox').classList.toggle('hide', !out);
   if(!out) return;
@@ -533,7 +548,7 @@ $('phone').addEventListener('input',updateWa);
 {const st=load('staff4'); if(st!==null) S.staff = st==='-'?[]:st.split('|');}
 drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv');
 /* ============ التحديثات ============ */
-const SMART_V = 6;
+const SMART_V = 7;
 (()=>{
   const box=$('upd');
   fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
