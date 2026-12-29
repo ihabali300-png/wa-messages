@@ -515,7 +515,7 @@ function buildInvEn(){
   if(S.noInv) return buildNoInvEn();
   if(!S.items.size || monthsAgo()===null) return null;
   const c=ctxEn();
-  const head=`${c.hi} this is the team at ${BR_EN}.`;
+  const head=`${c.hi} this is the Optical Club Team.`;
   const when= c.exam ? `Would morning or evening work better to book your eye exam? 🕘` : `Would morning or evening suit you to drop by? 🕘`;
   const how = `Just checking in, how ${c.pl?'are':'is'} your ${c.thing} working for you? 😊`;
   const open = c.stage==='new' ? `We hope you're enjoying your ${c.thing} 🤍`
@@ -540,7 +540,7 @@ function buildInvEn(){
 }
 function buildNoInvEn(){
   const c=baseEn();
-  const head=`${c.hi} this is the team at ${BR_EN}.`;
+  const head=`${c.hi} this is the Optical Club Team.`;
   const book=`Would morning or evening work better to book your eye exam? 🕘`;
   const full  = S.ins ? J([head, `We'd love to see you at our store soon 🌷`, INS_EN, `And our eye exams are free 👁️`, book])
                       : J([head, `We'd love to see you at our store soon 🌷`, `Our eye exams are free 👁️`, OFFER_EN, book]);
@@ -558,7 +558,7 @@ function buildRevEn(){
   if(!S.rtype) return null;
   const c=baseEn(); const L=S.staff.map(x=>STAFF_EN[x]||x); const n=L.length;
   const andJoin = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-  const head = n===1 ? `${c.hi} this is ${L[0]} from ${BR_EN}.` : `${c.hi} this is the team at ${BR_EN}.`;
+  const head = n===1 ? `${c.hi} this is ${L[0]} from the Optical Club Team.` : `${c.hi} this is the Optical Club Team.`;
   const mention = n===1 ? `If you mention my name, "${L[0]}", in your review, it would really make my day 🤍`
                 : n>1 ? `If you mention our names, ${andJoin(L.map(x=>'"'+x+'"'))}, in your review, it would really make our day 🤍` : '';
   const open = S.rtype==='maint' ? `We hope your glasses feel comfortable after the adjustment 🔧`
@@ -655,7 +655,7 @@ $('langEn').onclick=()=>{S.lang='en'; store('lang','en'); drawLang(); render();}
 {const st=load('staff4'); if(st!==null) S.staff = st==='-'?[]:st.split('|');}
 drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv'); drawLang();
 /* ============ التحديثات ============ */
-const SMART_V = 9;
+const SMART_V = 10;
 (()=>{
   const box=$('upd');
   fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
