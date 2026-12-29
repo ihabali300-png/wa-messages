@@ -68,6 +68,9 @@
   .best p{margin:2px 0 0;font-size:13.5px;color:#6a5524}
   textarea#msg{height:calc(100vh - 480px);min-height:280px;background:var(--green-soft);border-color:#bfe6cc;font-size:16.5px;line-height:1.85;resize:vertical}
   .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .langs{display:flex;background:#eceff4;border-radius:10px;padding:3px;gap:3px}
+  .langs button{border:none;background:transparent;font-family:inherit;font-size:14px;font-weight:700;padding:5px 12px;border-radius:8px;cursor:pointer;color:var(--muted)}
+  .langs button.on{background:var(--navy);color:#fff}
   .tab{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;color:var(--text)}
   .tab.on{border-color:var(--green);background:var(--green-soft);color:#126b39}
   .actions{display:grid;grid-template-columns:1fr 1.3fr auto;gap:10px;margin-top:12px}
@@ -182,7 +185,7 @@
   <div class="col sticky">
     <div class="credit" dir="ltr">DESIGNED BY IHAB<br>14 NOV 2026</div>
     <div class="card">
-      <h2>✉️ الرسالة</h2>
+      <h2 style="justify-content:space-between">✉️ الرسالة <span class="langs"><button type="button" id="langAr" class="on">عربي</button><button type="button" id="langEn">English</button></span></h2>
       <div id="emptyBox" class="empty"><span id="emptyText"></span></div>
       <div id="msgBox" class="hide">
         <div class="tabs" id="tabs"></div>
@@ -226,7 +229,7 @@ const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','
 const YEARS  = [2024, 2025, 2026, 2027];
 const ACTIVE_YEARS = [2024, 2025, 2026];
 
-const S = {mode:'inv', staff:['إيهاب'], title:'ghali', items:new Map(), year:null, month:null, rtype:'maint', noInv:false, ins:false, style:-1};
+const S = {mode:'inv', staff:['إيهاب'], title:'ghali', items:new Map(), year:null, month:null, rtype:'maint', noInv:false, ins:false, lang:'ar', style:-1};
 const $ = id => document.getElementById(id);
 function store(k,v){try{localStorage.setItem('wasmart_'+k,v)}catch(e){}}
 function load(k){try{return localStorage.getItem('wasmart_'+k)}catch(e){return null}}
@@ -479,10 +482,105 @@ function buildRev(){
 }
 
 /* ============ العرض ============ */
+/* ============ English messages ============ */
+const BR_EN = 'The Optical Club, Tabuk Park';
+const STAFF_EN = {'إيهاب':'Ihab','رزان':'Razan','بدور':'Bedoor','راما':'Rama','د. خواطر':'Dr. Khawater'};
+const OFFER_EN = 'We also have a buy one, get one free offer on selected items 🎁';
+const INS_EN = 'Your insurance may cover new glasses 🛡️ We can check your coverage for you, and nothing is charged without your approval.';
+const INS_SHORT_EN = `Your insurance may cover new glasses 🛡️ We can check it for you at ${BR_EN}, and nothing is charged without your approval.`;
+function baseEn(){
+  const name=($('name').value.trim().split(/\s+/)[0])||'';
+  return {name, hi: name ? `Hi ${name},` : 'Hello,'};
+}
+function ctxEn(){
+  const b=baseEn(), c=ctx();
+  const q=id=>S.items.get(id)||0, has=c.has;
+  let thing, pl=true;
+  if(has('rx')||has('lens')) thing='glasses';
+  else if(has('sun')) thing='sunglasses';
+  else if(has('frame')){ thing=q('frame')>1?'frames':'frame'; pl=q('frame')>1; }
+  else if(has('cl')) thing='contact lenses';
+  else { thing='purchase'; pl=false; }
+  return {...c, ...b, thing, pl};
+}
+function perkEn(c, withBranch, soft){
+  const at = withBranch ? ` at ${BR_EN}` : '';
+  if(soft && c.exam) return `And our eye exams are free if you'd like to check your vision 👁️`;
+  if(soft && c.glasses) return `If ${c.pl?'they ever need':'it ever needs'} tightening or adjusting, we'll do it for free 🔧`;
+  if(c.exam) return `Is it time for an eye check? Our eye exams are free${at} 👁️`;
+  if(c.glasses) return `${c.pl?'Do':'Does'} your ${c.thing} need tightening or adjusting? We'll do it for free${at} 🔧`;
+  return `If your glasses need tightening or adjusting, we'll do it for free${at} 🔧`;
+}
+function buildInvEn(){
+  if(S.noInv) return buildNoInvEn();
+  if(!S.items.size || monthsAgo()===null) return null;
+  const c=ctxEn();
+  const head=`${c.hi} this is the team at ${BR_EN}.`;
+  const when= c.exam ? `Would morning or evening work better to book your eye exam? 🕘` : `Would morning or evening suit you to drop by? 🕘`;
+  const how = `Just checking in, how ${c.pl?'are':'is'} your ${c.thing} working for you? 😊`;
+  const open = c.stage==='new' ? `We hope you're enjoying your ${c.thing} 🤍`
+             : c.stage==='mid' ? how
+             : `It's been a while since we saw you 🌷 We'd love to see you again soon.`;
+  let full, short, warm;
+  if(S.ins){
+    full  = J([head, open, INS_EN, perkEn(c,false,true), when]);
+    short = J([c.hi, INS_SHORT_EN, when]);
+    warm  = J([head, how, INS_EN, when]);
+  } else {
+    full  = J([head, open, perkEn(c,false,c.stage==='new'), OFFER_EN, when]);
+    short = J([c.hi, perkEn(c,true), `Buy one, get one free on selected items too 🎁 ${when}`]);
+    warm  = J([head, how, perkEn(c,false,true), `${OFFER_EN} ${when}`]);
+  }
+  const why = S.ins ? 'عنده تأمين: التغطية أقوى سبب للزيارة.' : c.exam ? 'آخر زيارة من سنة أو أكثر، فالسبب المجاني هو الفحص.' : 'آخر زيارة أقل من سنة، فالسبب المجاني هو الصيانة.';
+  return [
+    {t:'⭐ الأنسب', why:why+' (بالإنجليزي)', x:full},
+    {t:'⚡ قصيرة', why:'ثلاث سطور بالإنجليزي: السبب المجاني، العرض، والسؤال.', x:short},
+    {t:'🤝 ودّية', why:'تبدأ بالسؤال عنه شخصيًا، بالإنجليزي.', x:warm}
+  ];
+}
+function buildNoInvEn(){
+  const c=baseEn();
+  const head=`${c.hi} this is the team at ${BR_EN}.`;
+  const book=`Would morning or evening work better to book your eye exam? 🕘`;
+  const full  = S.ins ? J([head, `We'd love to see you at our store soon 🌷`, INS_EN, `And our eye exams are free 👁️`, book])
+                      : J([head, `We'd love to see you at our store soon 🌷`, `Our eye exams are free 👁️`, OFFER_EN, book]);
+  const short = S.ins ? J([c.hi, INS_SHORT_EN, book])
+                      : J([c.hi, `Eye exams are free at ${BR_EN} 👁️`, `Buy one, get one free on selected items too 🎁 ${book}`]);
+  const warm  = S.ins ? J([head, `We'd like to introduce our store to you, and our eye exams are free 👁️`, INS_EN, book])
+                      : J([head, `We'd like to introduce our store to you, and our eye exams are free 👁️`, `${OFFER_EN} ${book}`]);
+  return [
+    {t:'⭐ الأنسب', why:'عميل ما نعرف عنه شي، فالسبب المجاني هو الفحص (بالإنجليزي).', x:full},
+    {t:'⚡ قصيرة', why:'ثلاث سطور بالإنجليزي.', x:short},
+    {t:'🤝 ودّية', why:'تعريف خفيف بالفرع، بالإنجليزي.', x:warm}
+  ];
+}
+function buildRevEn(){
+  if(!S.rtype) return null;
+  const c=baseEn(); const L=S.staff.map(x=>STAFF_EN[x]||x); const n=L.length;
+  const andJoin = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  const head = n===1 ? `${c.hi} this is ${L[0]} from ${BR_EN}.` : `${c.hi} this is the team at ${BR_EN}.`;
+  const mention = n===1 ? `If you mention my name, "${L[0]}", in your review, it would really make my day 🤍`
+                : n>1 ? `If you mention our names, ${andJoin(L.map(x=>'"'+x+'"'))}, in your review, it would really make our day 🤍` : '';
+  const open = S.rtype==='maint' ? `We hope your glasses feel comfortable after the adjustment 🔧`
+                                 : `Thank you for visiting us 🤍 We hope you had a great experience.`;
+  const full  = J([head, open, `If you liked our service, a quick Google review would mean a lot to us 🙏`, REVIEW_LINK, mention]);
+  const short = J([c.hi, `A quick Google review from you would mean a lot to us 🙏`, REVIEW_LINK]);
+  const step  = J([head, `To leave a Google review: open the link, choose your stars, and write a short line about your experience ✍️`, REVIEW_LINK, mention]);
+  return [
+    {t:'⭐ الأنسب', why:'نفس الرسالة العربي، بالإنجليزي.', x:full},
+    {t:'⚡ قصيرة', why:'سطرين ورابط، بالإنجليزي.', x:short},
+    {t:'🪜 خطوة بخطوة', why:'تشرح الخطوات في سطر واحد، بالإنجليزي.', x:step}
+  ];
+}
+function drawLang(){
+  $('langAr').classList.toggle('on', S.lang!=='en'); $('langEn').classList.toggle('on', S.lang==='en');
+  $('msg').dir = S.lang==='en' ? 'ltr' : 'rtl';
+}
+
 /* إيموجي واحد بس في الرسالة: نسيب رمز الميزة (تأمين/صيانة/فحص/تقييم) ونشيل الباقي */
 const EMO_RE = /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
 const KEEP_ORDER = ['🛡','🔧','👁','🙏'];
-function lessEmoji(x, order){
+function lessEmoji(x, order, en){
   let keep=null;
   for(const k of (order||KEEP_ORDER)){ if(x.includes(k)){ keep=k; break; } }
   let kept=false;
@@ -490,12 +588,14 @@ function lessEmoji(x, order){
     if(!kept && keep && m.startsWith(keep)){ kept=true; return m; }
     const rest=str.slice(off+m.length).split('\n')[0];
     const before=str.slice(0,off).split('\n').pop();
-    return (/\S/.test(rest) && /[\u0600-\u06FFA-Za-z0-9]\s*$/.test(before)) ? '،' : '';
-  }).split('\n').map(l=>l.replace(/[ \t]{2,}/g,' ').replace(/\s+([،؟.,])/g,'$1').replace(/،\s*،/g,'،').replace(/([؟?])،/g,'$1').replace(/،(?=\S)/g,'، ').trim()).join('\n');
+    return (/\S/.test(rest) && /[\u0600-\u06FFA-Za-z0-9]\s*$/.test(before)) ? (en?'. ':'،') : '';
+  }).split('\n').map(l=>l.replace(/[ \t]{2,}/g,' ').replace(/\s+([،؟.,])/g,'$1').replace(/،\s*،/g,'،').replace(/([؟?])،/g,'$1').replace(/،(?=\S)/g,'، ').trim()).map(l=> en && l && !/^https?:/.test(l) && /[A-Za-z0-9"]$/.test(l) ? l+'.' : l).join('\n');
 }
 function render(){
-  const out0 = S.mode==='inv' ? buildInv() : buildRev();
-  const out = out0 && out0.map(o=>({...o, x:lessEmoji(o.x, S.mode==='rev'?['🙏']:null)}));
+  const en = S.lang==='en';
+  const out0 = S.mode==='inv' ? (en?buildInvEn():buildInv()) : (en?buildRevEn():buildRev());
+  if(en) $('nameWarn') && $('nameWarn').classList.add('hide');
+  const out = out0 && out0.map(o=>({...o, x:lessEmoji(o.x, S.mode==='rev'?['🙏']:null, en)}));
   $('emptyBox').classList.toggle('hide', !!out);
   $('msgBox').classList.toggle('hide', !out);
   if(!out) return;
@@ -549,10 +649,13 @@ $('noInv').onclick=()=>{S.noInv=!S.noInv; S.style=-1; applyNoInv(); render();};
 $('msg').addEventListener('input',updateWa);
 $('phone').addEventListener('input',updateWa);
 
+$('langAr').onclick=()=>{S.lang='ar'; store('lang','ar'); drawLang(); render();};
+$('langEn').onclick=()=>{S.lang='en'; store('lang','en'); drawLang(); render();};
+{const lg=load('lang'); if(lg==='en') S.lang='en';}
 {const st=load('staff4'); if(st!==null) S.staff = st==='-'?[]:st.split('|');}
-drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv');
+drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv'); drawLang();
 /* ============ التحديثات ============ */
-const SMART_V = 8;
+const SMART_V = 9;
 (()=>{
   const box=$('upd');
   fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
