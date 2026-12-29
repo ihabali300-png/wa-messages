@@ -490,7 +490,7 @@ const INS_EN = 'Your insurance may cover new glasses 🛡️ We can check your c
 const INS_SHORT_EN = `Your insurance may cover new glasses 🛡️ We can check it for you at ${BR_EN}, and nothing is charged without your approval.`;
 function baseEn(){
   const name=($('name').value.trim().split(/\s+/)[0])||'';
-  return {name, hi: name ? `Hi ${name},` : 'Hello,'};
+  return {name, hi: name ? `Hello ${name},` : 'Hello,'};
 }
 function ctxEn(){
   const b=baseEn(), c=ctx();
@@ -558,9 +558,8 @@ function buildRevEn(){
   if(!S.rtype) return null;
   const c=baseEn(); const L=S.staff.map(x=>STAFF_EN[x]||x); const n=L.length;
   const andJoin = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-  const head = n===1 ? `${c.hi} this is ${L[0]} from the Optical Club Team.` : `${c.hi} this is the Optical Club Team.`;
-  const mention = n===1 ? `If you mention my name, "${L[0]}", in your review, it would really make my day 🤍`
-                : n>1 ? `If you mention our names, ${andJoin(L.map(x=>'"'+x+'"'))}, in your review, it would really make our day 🤍` : '';
+  const head = `${c.hi} this is the Optical Club Team.`;
+  const mention = n ? `If you'd like, mention ${andJoin(L)} in your review, it would mean a lot to us 🤍` : '';
   const open = S.rtype==='maint' ? `We hope your glasses feel comfortable after the adjustment 🔧`
                                  : `Thank you for visiting us 🤍 We hope you had a great experience.`;
   const full  = J([head, open, `If you liked our service, a quick Google review would mean a lot to us 🙏`, REVIEW_LINK, mention]);
@@ -655,7 +654,7 @@ $('langEn').onclick=()=>{S.lang='en'; store('lang','en'); drawLang(); render();}
 {const st=load('staff4'); if(st!==null) S.staff = st==='-'?[]:st.split('|');}
 drawStaff(); drawRtypes(); drawTitles(); drawItems(); drawDate(); setMode('inv'); drawLang();
 /* ============ التحديثات ============ */
-const SMART_V = 10;
+const SMART_V = 11;
 (()=>{
   const box=$('upd');
   fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
